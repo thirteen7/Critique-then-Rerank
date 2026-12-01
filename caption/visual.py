@@ -24,7 +24,7 @@ class VisualEncoder(nn.Module):
 
 
 class FrozenVisualModel(nn.Module):
-    def __init__(self, weights, device='cuda', *, dataset=None):
+    def __init__(self, weights, device='cuda'):
         super().__init__()
         from clip.clip import _transform
         from .cama_reference import install
@@ -34,11 +34,6 @@ class FrozenVisualModel(nn.Module):
             raise ValueError('CaMa image feature extraction requires a CUDA device.')
         install()
         state = torch.load(weights, map_location='cpu', weights_only=True, mmap=True)
-        if 'visual_by_dataset' in state:
-            by_dataset = state['visual_by_dataset']
-            if dataset not in by_dataset:
-                raise ValueError(f'The visual archive does not contain {dataset!r}; available: {", ".join(by_dataset)}')
-            state = by_dataset[dataset]
         self.encoder = VisualEncoder(state['encoder_dict'])
         self.change_fusion = AttentiveEncoder(n_layers=3, feature_size=[7, 7, 768], heads=8, dropout=.1)
         result = self.change_fusion.load_state_dict(state['encoder_trans_dict'], strict=False)

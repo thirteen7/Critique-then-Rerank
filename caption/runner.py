@@ -33,7 +33,7 @@ def native_captioner(dataset, weights, device):
 
 
 def image_features(dataset, split, records, image_root, weights, device):
-    extractor = FrozenVisualModel(weights, device, dataset=dataset)
+    extractor = FrozenVisualModel(weights, device)
     batch_size = 1 if dataset == 'levir' and split != 'train' else 16
     chunks = []
     for offset in range(0, len(records), batch_size):

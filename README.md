@@ -27,8 +27,6 @@ From the GitHub checkout, download the weights for the dataset you want to run. 
 python -m pip install -U huggingface_hub
 D=whu
 hf download thirteen7/Critique-then-Rerank --include "weights/$D/*" --include "weights/SHA256SUMS" --local-dir .
-# Required for WHU and Dubai image inference; skip when using frozen features.
-hf download thirteen7/Critique-then-Rerank weights/shared_visual.pt --local-dir .
 ```
 
 Use two virtual environments because the generator and Elephant require different Transformers versions. The recorded caption stack uses Torch 2.8.0/TorchVision 0.23.0 with CUDA 12.6; the recorded judge stack uses the same Torch/TorchVision versions with CUDA 12.8 on Linux. Two 16 GB BF16-capable GPUs match the recorded judge sharding. The scripts also accept a single CUDA GPU.
@@ -45,7 +43,7 @@ python3.10 -m venv .venv-judge
 
 Download the complete [`baselabs/elephant-1` snapshot at revision `b3f8a93462fb1051a9de031e94a7ff380e254072`](https://huggingface.co/baselabs/elephant-1/tree/b3f8a93462fb1051a9de031e94a7ff380e254072) separately and set `BASE` to the snapshot directory. The snapshot must include its model, tokenizer, processor, and `readout.json`. Use the image data from [LEVIR-CC](https://github.com/Chen-Yang-Liu/RSICC), [WHU-CDC](https://doi.org/10.1109/TGRS.2024.3485740), or [DUBAI-CC](https://doi.org/10.1109/TGRS.2022.3195692). The image root must make the `media` paths in `data/<dataset>/{val,test}.json` resolvable. LEVIR and WHU use `images/<split>/{A,B}/`; Dubai uses `imgs_tiles/RGB/{500_2000,500_2010}/` under the extracted dataset root. Use the recorded splits.
 
-Set `VISUAL=weights/shared_visual.pt` for WHU and Dubai. The loader uses `D` to select the original visual tensors from the shared archive. For LEVIR, set `VISUAL` to `RSCaMa.pth`, obtained separately from the [RSCaMa project](https://github.com/Chen-Yang-Liu/RSCaMa). The release does not redistribute that upstream weight or the Elephant base. The Hugging Face snapshot includes `weights/SHA256SUMS` for the distributed weight files.
+Set `VISUAL=weights/whu/visual_ce.pt` for WHU-CDC or `VISUAL=weights/dubai/visual_ce.pt` for DUBAI-CC. These are distinct checkpoints; use the one for your dataset. For LEVIR-CC, set `VISUAL` to `RSCaMa.pth`, obtained separately from the [RSCaMa project](https://github.com/Chen-Yang-Liu/RSCaMa). The release does not redistribute that upstream weight or the Elephant base. The Hugging Face snapshot includes `weights/SHA256SUMS` for the distributed weight files.
 
 ## Run Inference
 

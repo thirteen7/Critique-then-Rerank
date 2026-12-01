@@ -1,0 +1,12 @@
+numpy==1.26.4
+transformers==5.19.0
+accelerate==1.15.0
+bitsandbytes==0.50.2
+peft==0.21.2
+safetensors==0.8.0
+Pillow==11.0.0
+pydantic==2.14.1
+PyYAML==6.0.3
+Jinja2==3.1.6
+flash-linear-attention==0.5.2
+triton==3.4.0

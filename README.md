@@ -1,0 +1,66 @@
+# Critique-then-Rerank: Multimodal Decision-Guided Reranking for Remote Sensing Change Captioning
+
+This repository provides inference and result verification for the paper's main method: an SCST-trained RSCaMa generator, Beam-15 decoding, and two Elephant-1 LoRA stages for state-locked reranking. It includes the trained paper checkpoints, validation and test manifests, and archived candidate and slot scores. Training code and supervision are not included in this release.
+
+| Benchmark | Generator epoch | Stage 1 step | Stage 2 step | β | CIDEr-D | BLEU-4 | METEOR | ROUGE-L | Sₘ* |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| LEVIR-CC | 9 | 500 | 1278 | 0.12 | 147.65 | 69.35 | 41.92 | 77.41 | 84.08 |
+| WHU-CDC | 19 | 390 | 982 | 0.00 | 162.35 | 78.15 | 49.58 | 83.50 | 93.40 |
+| DUBAI-CC | 18 | 38 | 30 | 0.10 | 121.26 | 44.11 | 34.18 | 66.41 | 66.49 |
+
+## Verify the Paper Tables
+
+With Python 3.10+ and Java 17 on `PATH`, run:
+
+```bash
+python -m pip install -r requirements.txt
+python infer.py replay all --full
+```
+
+The command recomputes captions from the archived Beam-15 candidates and slot probabilities and checks all 2,823 Test captions by fingerprint. It recomputes the validation β grid and every metric in the paper's main rows, including BLEU-1 through BLEU-4. Outputs go to `outputs/paper/`. Omit `--full` to check BLEU and CIDEr-D without Java. If the temporary directory path contains non-ASCII characters, set `METEOR_TEMP` to a writable ASCII-only path.
+
+## GPU Setup and Inputs
+
+Run `git lfs install` and `git lfs pull` in the clone to download the inference checkpoints.
+
+Use two virtual environments because the generator and Elephant require different Transformers versions. The recorded caption stack uses Torch 2.8.0/TorchVision 0.23.0 with CUDA 12.6; the recorded judge stack uses the same Torch/TorchVision versions with CUDA 12.8 on Linux. Two 16 GB BF16-capable GPUs match the recorded judge sharding. The scripts also accept a single CUDA GPU.
+
+```bash
+python3.10 -m venv .venv-caption
+python3.10 -m venv .venv-judge
+.venv-caption/bin/pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
+.venv-caption/bin/pip install -r requirements-caption.txt
+.venv-judge/bin/pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
+.venv-judge/bin/pip install -r requirements-judge.txt
+.venv-judge/bin/python setup_judge.py
+```
+
+Download the complete [`baselabs/elephant-1` snapshot at revision `b3f8a93462fb1051a9de031e94a7ff380e254072`](https://huggingface.co/baselabs/elephant-1/tree/b3f8a93462fb1051a9de031e94a7ff380e254072) separately and set `BASE` to the snapshot directory. The snapshot must include its model, tokenizer, processor, and `readout.json`. Use the image data from [LEVIR-CC](https://github.com/Chen-Yang-Liu/RSICC), [WHU-CDC](https://doi.org/10.1109/TGRS.2024.3485740), or [DUBAI-CC](https://doi.org/10.1109/TGRS.2022.3195692). The image root must make the `media` paths in `data/<dataset>/{val,test}.json` resolvable. LEVIR and WHU use `images/<split>/{A,B}/`; Dubai uses `imgs_tiles/RGB/{500_2000,500_2010}/` under the extracted dataset root. Use the recorded splits.
+
+Set `VISUAL` to the frozen generator's CE checkpoint. For WHU and Dubai, use `weights/<dataset>/visual_ce.pt`, compact exports of the author-trained CE checkpoints. For LEVIR, obtain `RSCaMa.pth` separately from the [RSCaMa project](https://github.com/Chen-Yang-Liu/RSCaMa); the release does not redistribute that upstream weight or the Elephant base. `weights/SHA256SUMS` records SHA-256 checksums of the distributed weight files.
+
+## Run Inference
+
+Set `D` to `levir`, `whu`, or `dubai`. Set `IMAGES`, `VISUAL`, and `BASE` as described above, then generate and rerank Test candidates with the paper checkpoints:
+
+```bash
+CAP=.venv-caption/bin/python
+JUDGE=.venv-judge/bin/python
+RUN=runs/$D
+
+$CAP infer.py beam "$D" --images "$IMAGES" --visual "$VISUAL" --output "$RUN/test-beams.json"
+$JUDGE -m torch.distributed.run --standalone --nproc-per-node=2 infer.py rerank "$D" \
+  --base "$BASE" --images "$IMAGES" --beams "$RUN/test-beams.json" --output "$RUN/test" --full
+```
+
+The `beam` command also accepts frozen features via `--features DIR`: the requested `<split>.pt` must contain `names` in manifest order and a `features` tensor of shape `[N, 768, 49]`.
+
+The replay recomputes β on Val and reports final metrics on Test. Some original checkpoints were selected with Test visibility; the released weights preserve those endpoints. GPU probabilities can differ across hardware and kernels.
+
+The release was checked against every archived Test prediction. GPU checks regenerated real-image beam pools on all three datasets and reproduced the complete Dubai Test row from frozen visual features and the released decoder and adapters; full Val-only retraining was not run.
+
+## Third-Party Components
+
+`vendor/` retains the upstream notices for RSCaMa, OneJev, Qwen3.5/Transformers, and the COCO caption scorers. Dataset and base-model terms are set by their respective providers. The weight files are tracked by Git LFS rules; run `git lfs install` before adding them to a Git repository, or distribute them separately as release assets.
+
+Keep dataset images, base-model snapshots, credentials, and local run outputs outside the tracked files. Before publishing a copy, verify redistribution rights for the benchmark-derived annotations in `data/`, the bundled checkpoints and adapters, and the vendored METEOR binary and paraphrase data. Keep upstream attribution and license notices with redistributed components.

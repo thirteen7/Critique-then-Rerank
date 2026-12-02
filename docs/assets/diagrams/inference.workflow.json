@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Critique-then-Rerank: State-Anchored Selection",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": { "label": "Input" },
+        "backend": { "label": "Caption processing" },
+        "security": { "label": "State decision" },
+        "database": { "label": "Training only" },
+        "external": { "label": "Caption output" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "captioning", "label": "Paired evidence → state decision → unchanged exit" },
+    { "id": "change", "label": "Changed route · detail selection" },
+    { "id": "training", "label": "Training only · dashed links" }
+  ],
+  "mainPath": ["images", "beam", "state", "filter", "rerank", "changed_caption"],
+  "semanticChecks": {
+    "allowedRoots": ["images", "stage1_training", "stage2_training"],
+    "allowedTerminals": ["unchanged_caption", "changed_caption"],
+    "requiredEdges": [
+      { "from": "state", "to": "skip" },
+      { "from": "state", "to": "filter" },
+      { "from": "filter", "to": "rerank" }
+    ]
+  },
+  "nodes": [
+    { "id": "skip", "lane": "captioning", "col": 3, "type": "backend", "label": "Skip Stage 2", "sublabel": "No detail reranking", "width": 156 },
+    { "id": "unchanged_caption", "lane": "captioning", "col": 5, "type": "external", "label": "Unchanged caption", "sublabel": "Return Stage 1 text", "width": 171 },
+    { "id": "images", "lane": "captioning", "col": 0, "type": "frontend", "label": "T₁ / T₂ image pair", "sublabel": "Same site at two dates", "width": 142 },
+    { "id": "beam", "lane": "captioning", "col": 1, "type": "backend", "label": "SCST RSCaMa", "sublabel": "Generate Beam-15 pool", "width": 152 },
+    { "id": "state", "lane": "captioning", "col": 2, "type": "security", "label": "Stage 1: State gate", "sublabel": "Elephant-1 · full pool", "width": 170 },
+    { "id": "filter", "lane": "change", "col": 3, "type": "backend", "label": "Change subset", "sublabel": "Filter and deduplicate", "width": 156 },
+    { "id": "rerank", "lane": "change", "col": 4, "type": "backend", "label": "Stage 2: Rerank", "sublabel": "Elephant-1 · score + β", "width": 174 },
+    { "id": "changed_caption", "lane": "change", "col": 5, "type": "external", "label": "Changed caption", "sublabel": "Return selected text", "width": 171 },
+    { "id": "stage1_training", "lane": "training", "col": 1, "type": "database", "label": "Stage 1 supervision", "sublabel": "Listwise, state and pairwise", "width": 166 },
+    { "id": "stage2_training", "lane": "training", "col": 4, "type": "database", "label": "Stage 2 supervision", "sublabel": "Soft rank + Yes/No verification", "width": 172 }
+  ],
+  "edges": [
+    { "from": "images", "to": "beam", "role": "main" },
+    { "from": "beam", "to": "state", "role": "main" },
+    { "from": "state", "to": "skip", "label": "Unchanged", "role": "branch" },
+    { "from": "skip", "to": "unchanged_caption", "role": "branch" },
+    { "from": "state", "to": "filter", "label": "Changed", "role": "main", "variant": "emphasis" },
+    { "from": "filter", "to": "rerank", "role": "main" },
+    { "from": "rerank", "to": "changed_caption", "role": "main" },
+    { "from": "stage1_training", "to": "state", "label": "Language LoRA", "variant": "dashed" },
+    { "from": "stage2_training", "to": "rerank", "label": "Projection + language LoRA", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Stage 1 fixes the state", "items": ["An unchanged winner returns verbatim. A changed winner restricts selection to the change subset."] },
+    { "dot": "orange", "title": "Stage 2 selects the wording", "items": ["Rank ≥2 retained captions by log max(p₂, 10⁻³⁰) − β · |c|. Return the sole candidate if one remains, or the Stage 1 choice if none remain."] }
+  ]
+}

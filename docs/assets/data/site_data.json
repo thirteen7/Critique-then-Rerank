@@ -1,0 +1,865 @@
+{
+  "cases": [
+    {
+      "id": "fp_blocked",
+      "name": "test_000033.png",
+      "tag_en": "False Positive Blocked",
+      "tag_zh": "误报拦截",
+      "badge_type": "unchanged",
+      "default_beta": 0.12,
+      "title_en": "Stage 1 Blocks Hallucinated Construction",
+      "title_zh": "第一阶段拦截无变化幻觉",
+      "summary_en": "Beam-15 top-1 hallucinates a new building at the bottom of the scene. Stage 1 locks the state to Unchanged and skips Stage 2 by construction.",
+      "summary_zh": "Beam-15 首句在底部幻觉出新建筑；第一阶段将状态锁定为“无变化”，结构上直接跳过第二阶段精排。",
+      "image_a": "assets/images/test_000033_A.png",
+      "image_b": "assets/images/test_000033_B.png",
+      "references": [
+        "there is no difference",
+        "the two scenes seem identical",
+        "the scene is the same as before",
+        "no change has occurred",
+        "almost nothing has changed"
+      ],
+      "stage1_anchor": 2,
+      "routed_to_stage2": false,
+      "candidates": [
+        {
+          "index": 0,
+          "text": "a building appears at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.03613479062914848,
+          "stage2_prob": 0.12337329983711243
+        },
+        {
+          "index": 1,
+          "text": "a building is built at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.029035119339823723,
+          "stage2_prob": 0.15841445326805115
+        },
+        {
+          "index": 2,
+          "text": "the scene is the same as before",
+          "words": 7,
+          "is_unchanged": true,
+          "stage1_prob": 0.7034565210342407,
+          "stage2_prob": null
+        },
+        {
+          "index": 3,
+          "text": "a small building is built at the bottom of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.021242547780275345,
+          "stage2_prob": 0.060127343982458115
+        },
+        {
+          "index": 4,
+          "text": "a small building appears at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.02407095767557621,
+          "stage2_prob": 0.060127343982458115
+        },
+        {
+          "index": 5,
+          "text": "the scene is removed and a building is built at the bottom",
+          "words": 12,
+          "is_unchanged": false,
+          "stage1_prob": 0.018169714137911797,
+          "stage2_prob": 0.056484416127204895
+        },
+        {
+          "index": 6,
+          "text": "some buildings are built at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.020588982850313187,
+          "stage2_prob": 0.060127343982458115
+        },
+        {
+          "index": 7,
+          "text": "some buildings appear at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.018169714137911797,
+          "stage2_prob": 0.06813321262598038
+        },
+        {
+          "index": 8,
+          "text": "a villa is built at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.024835053831338882,
+          "stage2_prob": 0.056484416127204895
+        },
+        {
+          "index": 9,
+          "text": "a house is built at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.018169714137911797,
+          "stage2_prob": 0.07029598951339722
+        },
+        {
+          "index": 10,
+          "text": "the scene is removed and a building appears at the bottom",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.014599774032831192,
+          "stage2_prob": 0.056484416127204895
+        },
+        {
+          "index": 11,
+          "text": "two buildings appear at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.017610691487789154,
+          "stage2_prob": 0.06400522589683533
+        },
+        {
+          "index": 12,
+          "text": "a building appears at the bottom right corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.015063220635056496,
+          "stage2_prob": 0.041324879974126816
+        },
+        {
+          "index": 13,
+          "text": "a building is built at the bottom right corner of the scene",
+          "words": 12,
+          "is_unchanged": false,
+          "stage1_prob": 0.017610691487789154,
+          "stage2_prob": 0.056484416127204895
+        },
+        {
+          "index": 14,
+          "text": "two buildings are built at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.021242547780275345,
+          "stage2_prob": 0.06813321262598038
+        }
+      ],
+      "stage2_order": [
+        6,
+        13,
+        10,
+        8,
+        0,
+        14,
+        9,
+        11,
+        4,
+        7,
+        3,
+        1,
+        12,
+        5
+      ]
+    },
+    {
+      "id": "same_state_rerank",
+      "name": "test_001549.png",
+      "tag_en": "Same-State Reranking",
+      "tag_zh": "同状态精排",
+      "badge_type": "changed",
+      "default_beta": 0.12,
+      "title_en": "Stage 2 Refines Singular to Plural Houses",
+      "title_zh": "第二阶段修正对象与复数表达",
+      "summary_en": "Both Beam-15 top-1 and Stage 1 select a changed caption (\"a building\"). Stage 2 compares only changed candidates and promotes \"some houses\", aligning with the scene.",
+      "summary_zh": "Beam-15 首句与第一阶段都选中变化句（a building）；第二阶段仅在变化候选内重排，选中更贴合画面的 some houses。",
+      "image_a": "assets/images/test_001549_A.png",
+      "image_b": "assets/images/test_001549_B.png",
+      "references": [
+        "the vegetation becomes more vibrant and several houses appear on the lower-right",
+        "some houses appear at the edge of the woods",
+        "some houses appear at the bottom right corner of the scene",
+        "some houses are built at the bottom corner",
+        "several houses have been built in the clearing"
+      ],
+      "stage1_anchor": 0,
+      "routed_to_stage2": true,
+      "candidates": [
+        {
+          "index": 0,
+          "text": "a building appears at the bottom right corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.09699154645204544,
+          "stage2_prob": 0.09978457540273666
+        },
+        {
+          "index": 1,
+          "text": "some houses appear at the bottom right corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.09400742501020432,
+          "stage2_prob": 0.12418390810489655
+        },
+        {
+          "index": 2,
+          "text": "a building appears at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.06069576367735863,
+          "stage2_prob": 0.03557928651571274
+        },
+        {
+          "index": 3,
+          "text": "a house appears at the bottom right corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.08559473603963852,
+          "stage2_prob": 0.09085488319396973
+        },
+        {
+          "index": 4,
+          "text": "some houses appear at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.0646103024482727,
+          "stage2_prob": 0.04427913948893547
+        },
+        {
+          "index": 5,
+          "text": "some buildings appear at the bottom right corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.08559473603963852,
+          "stage2_prob": 0.1166599839925766
+        },
+        {
+          "index": 6,
+          "text": "a house appears at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.05031855031847954,
+          "stage2_prob": 0.023700913414359093
+        },
+        {
+          "index": 7,
+          "text": "some buildings appear at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.05031855031847954,
+          "stage2_prob": 0.04427913948893547
+        },
+        {
+          "index": 8,
+          "text": "a villa appears at the bottom right corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.06666125357151031,
+          "stage2_prob": 0.060522403568029404
+        },
+        {
+          "index": 9,
+          "text": "a few houses appear at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.05882834643125534,
+          "stage2_prob": 0.03139860928058624
+        },
+        {
+          "index": 10,
+          "text": "a few houses appear at the bottom right corner of the scene",
+          "words": 12,
+          "is_unchanged": false,
+          "stage1_prob": 0.08040881901979446,
+          "stage2_prob": 0.07771230489015579
+        },
+        {
+          "index": 11,
+          "text": "some houses are built at the bottom right corner of the scene",
+          "words": 12,
+          "is_unchanged": false,
+          "stage1_prob": 0.051915835589170456,
+          "stage2_prob": 0.0644257590174675
+        },
+        {
+          "index": 12,
+          "text": "a small building appears at the bottom right corner of the scene",
+          "words": 12,
+          "is_unchanged": false,
+          "stage1_prob": 0.04303973913192749,
+          "stage2_prob": 0.053410835564136505
+        },
+        {
+          "index": 13,
+          "text": "two houses appear at the bottom right corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.06069576367735863,
+          "stage2_prob": 0.09978457540273666
+        },
+        {
+          "index": 14,
+          "text": "a corner of houses appears at the bottom of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.05031855031847954,
+          "stage2_prob": 0.03342364728450775
+        }
+      ],
+      "stage2_order": [
+        11,
+        0,
+        12,
+        9,
+        2,
+        4,
+        3,
+        7,
+        1,
+        8,
+        13,
+        6,
+        10,
+        5,
+        14
+      ]
+    },
+    {
+      "id": "beta_calibration",
+      "name": "test_001324.png",
+      "tag_en": "Length Calibration (β)",
+      "tag_zh": "长度惩罚权衡",
+      "badge_type": "beta",
+      "default_beta": 0.12,
+      "title_en": "Drag β to Observe Concise vs. Verbose Reranking",
+      "title_zh": "拖动 β 观察简洁与冗长候选的切换",
+      "summary_en": "At β = 0.00, Stage 2 prefers the longer phrase (\"at the bottom side of the scene\"). With Val-selected β = 0.12, length calibration selects the concise top candidate without rewriting text.",
+      "summary_zh": "当 β = 0.00 时第二阶段偏向较长表达（at the bottom side of the scene）；启用验证集选定的 β = 0.12 后，无需重写文本即可重排回更简洁的候选句。",
+      "image_a": "assets/images/test_001324_A.png",
+      "image_b": "assets/images/test_001324_B.png",
+      "references": [
+        "a road and a trail appear on the wasteland on the lower-left",
+        "a turning road shows up in the desert",
+        "some new roads appear at the bottom left corner of the scene",
+        "a road is built at the bottom",
+        "a narrow concrete road is constructed on bareland"
+      ],
+      "stage1_anchor": 0,
+      "routed_to_stage2": true,
+      "candidates": [
+        {
+          "index": 0,
+          "text": "a road is built at the bottom",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.0876748338341713,
+          "stage2_prob": 0.09296959638595581
+        },
+        {
+          "index": 1,
+          "text": "a road is built at the bottom side of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.07737276703119278,
+          "stage2_prob": 0.10210712999105453
+        },
+        {
+          "index": 2,
+          "text": "a road is built on the bottom side of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.07499226182699203,
+          "stage2_prob": 0.07707450538873672
+        },
+        {
+          "index": 3,
+          "text": "a road appears at the bottom",
+          "words": 6,
+          "is_unchanged": false,
+          "stage1_prob": 0.0876748338341713,
+          "stage2_prob": 0.07707450538873672
+        },
+        {
+          "index": 4,
+          "text": "a road is built on the bareland",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.04995561018586159,
+          "stage2_prob": 0.051342688500881195
+        },
+        {
+          "index": 5,
+          "text": "a road is built on the bottom",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.062170762568712234,
+          "stage2_prob": 0.05817888677120209
+        },
+        {
+          "index": 6,
+          "text": "a road is built at the bottom of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.0876748338341713,
+          "stage2_prob": 0.09010922163724899
+        },
+        {
+          "index": 7,
+          "text": "a road appears at the bottom of the scene",
+          "words": 9,
+          "is_unchanged": false,
+          "stage1_prob": 0.07737276703119278,
+          "stage2_prob": 0.08464978635311127
+        },
+        {
+          "index": 8,
+          "text": "a road appears at the bottom side of the scene",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.08236288279294968,
+          "stage2_prob": 0.08204538375139236
+        },
+        {
+          "index": 9,
+          "text": "a road is built at the bottom left corner of the scene",
+          "words": 12,
+          "is_unchanged": false,
+          "stage1_prob": 0.06828122586011887,
+          "stage2_prob": 0.0638970136642456
+        },
+        {
+          "index": 10,
+          "text": "a road and a road is built on the bottom",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.04141465947031975,
+          "stage2_prob": 0.02502242848277092
+        },
+        {
+          "index": 11,
+          "text": "a road appears at the bottom left corner of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.06025797501206398,
+          "stage2_prob": 0.06801801919937134
+        },
+        {
+          "index": 12,
+          "text": "a road are built at the bottom",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.045485105365514755,
+          "stage2_prob": 0.02835412509739399
+        },
+        {
+          "index": 13,
+          "text": "a road and a road is built on the bareland",
+          "words": 10,
+          "is_unchanged": false,
+          "stage1_prob": 0.03890547156333923,
+          "stage2_prob": 0.022082215175032616
+        },
+        {
+          "index": 14,
+          "text": "a road appears on the bareland",
+          "words": 6,
+          "is_unchanged": false,
+          "stage1_prob": 0.05840403214097023,
+          "stage2_prob": 0.07707450538873672
+        }
+      ],
+      "stage2_order": [
+        0,
+        14,
+        6,
+        4,
+        2,
+        11,
+        13,
+        8,
+        5,
+        1,
+        7,
+        10,
+        3,
+        12,
+        9
+      ]
+    },
+    {
+      "id": "failure_fn",
+      "name": "test_001095.png",
+      "tag_en": "Boundary / Failure Case",
+      "tag_zh": "边界与失败案例",
+      "badge_type": "failure",
+      "default_beta": 0.12,
+      "title_en": "Honest Boundary: Missed Change Cannot Be Flipped",
+      "title_zh": "算法边界：初筛漏报锁定后不可翻转",
+      "summary_en": "A small corner house appears on the right and is present in Beam-15 top-1, but Stage 1 predicts Unchanged. Because state-locking is structural, Stage 2 cannot override a Stage 1 false negative.",
+      "summary_zh": "画面右侧出现小范围房屋变化且位于 Beam-15 首句中，但第一阶段误判为无变化；由于状态锁定是结构保证，第二阶段无法挽回初筛漏报。",
+      "image_a": "assets/images/test_001095_A.png",
+      "image_b": "assets/images/test_001095_B.png",
+      "references": [
+        "a corner of a house appears on the right side of the scene",
+        "a row of trees in the center disappear and a house has been built in the right",
+        "the area of green has been decreased",
+        "a building is built on the right",
+        "a building is erected and some young trees are removed"
+      ],
+      "stage1_anchor": 2,
+      "routed_to_stage2": false,
+      "candidates": [
+        {
+          "index": 0,
+          "text": "a building is built on the right",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.05586867779493332,
+          "stage2_prob": 0.12210994213819504
+        },
+        {
+          "index": 1,
+          "text": "a building is built on the bareland",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.024791575968265533,
+          "stage2_prob": 0.06743551790714264
+        },
+        {
+          "index": 2,
+          "text": "the scene is the same as before",
+          "words": 7,
+          "is_unchanged": true,
+          "stage1_prob": 0.5642536878585815,
+          "stage2_prob": null
+        },
+        {
+          "index": 3,
+          "text": "a scene is built on the right",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.03839794546365738,
+          "stage2_prob": 0.06334980577230453
+        },
+        {
+          "index": 4,
+          "text": "some buildings are built on the right",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.02898428961634636,
+          "stage2_prob": 0.05951163172721863
+        },
+        {
+          "index": 5,
+          "text": "some buildings are built on the bareland",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.022572988644242287,
+          "stage2_prob": 0.039643291383981705
+        },
+        {
+          "index": 6,
+          "text": "a scene is built on the bareland",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.026390496641397476,
+          "stage2_prob": 0.039643291383981705
+        },
+        {
+          "index": 7,
+          "text": "two buildings are built on the right",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.025578545406460762,
+          "stage2_prob": 0.06334980577230453
+        },
+        {
+          "index": 8,
+          "text": "a large building is built on the right",
+          "words": 8,
+          "is_unchanged": false,
+          "stage1_prob": 0.0360715277493,
+          "stage2_prob": 0.06536073982715607
+        },
+        {
+          "index": 9,
+          "text": "two buildings are built on the bareland",
+          "words": 7,
+          "is_unchanged": false,
+          "stage1_prob": 0.02055293880403042,
+          "stage2_prob": 0.054185960441827774
+        },
+        {
+          "index": 10,
+          "text": "a building is built on the right side of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.031833015382289886,
+          "stage2_prob": 0.11471167206764221
+        },
+        {
+          "index": 11,
+          "text": "a small building is built on the right",
+          "words": 8,
+          "is_unchanged": false,
+          "stage1_prob": 0.025578545406460762,
+          "stage2_prob": 0.06140073016285896
+        },
+        {
+          "index": 12,
+          "text": "a building is built on the right side",
+          "words": 8,
+          "is_unchanged": false,
+          "stage1_prob": 0.0360715277493,
+          "stage2_prob": 0.14729270339012146
+        },
+        {
+          "index": 13,
+          "text": "a few buildings are built on the right",
+          "words": 8,
+          "is_unchanged": false,
+          "stage1_prob": 0.028092535212635994,
+          "stage2_prob": 0.054185960441827774
+        },
+        {
+          "index": 14,
+          "text": "a scene is built on the right side of the scene",
+          "words": 11,
+          "is_unchanged": false,
+          "stage1_prob": 0.034961726516485214,
+          "stage2_prob": 0.04781893640756607
+        }
+      ],
+      "stage2_order": [
+        8,
+        3,
+        6,
+        5,
+        12,
+        4,
+        14,
+        11,
+        7,
+        13,
+        1,
+        9,
+        10,
+        0
+      ]
+    }
+  ],
+  "val_curves": {
+    "levir": {
+      "best_beta": 0.12,
+      "points": [
+        {
+          "beta": 0.0,
+          "cider": 147.54429473985746,
+          "bleu4": 67.38361992899209,
+          "objective": 282.3115345978416
+        },
+        {
+          "beta": 0.02,
+          "cider": 147.84842741258274,
+          "bleu4": 67.66263704603216,
+          "objective": 283.17370150464706
+        },
+        {
+          "beta": 0.04,
+          "cider": 147.69978690525085,
+          "bleu4": 67.90428273633668,
+          "objective": 283.5083523779242
+        },
+        {
+          "beta": 0.06,
+          "cider": 147.48955855106732,
+          "bleu4": 68.0723993267766,
+          "objective": 283.6343572046205
+        },
+        {
+          "beta": 0.08,
+          "cider": 147.18872807904643,
+          "bleu4": 68.41448447621798,
+          "objective": 284.0176970314824
+        },
+        {
+          "beta": 0.1,
+          "cider": 146.6797928788329,
+          "bleu4": 68.47819914079014,
+          "objective": 283.6361911604132
+        },
+        {
+          "beta": 0.12,
+          "cider": 146.62674852713658,
+          "bleu4": 68.78821470758358,
+          "objective": 284.20317794230374
+        },
+        {
+          "beta": 0.14,
+          "cider": 146.1442889315781,
+          "bleu4": 68.95739268421883,
+          "objective": 284.05907430001577
+        },
+        {
+          "beta": 0.16,
+          "cider": 145.1454901841018,
+          "bleu4": 68.82539807408928,
+          "objective": 282.7962863322804
+        },
+        {
+          "beta": 0.18,
+          "cider": 144.7406038837732,
+          "bleu4": 68.85595507541215,
+          "objective": 282.45251403459747
+        },
+        {
+          "beta": 0.2,
+          "cider": 144.41363978966734,
+          "bleu4": 68.89309229688403,
+          "objective": 282.1998243834354
+        }
+      ]
+    },
+    "whu": {
+      "best_beta": 0.0,
+      "points": [
+        {
+          "beta": 0.0,
+          "cider": 157.2927687621707,
+          "bleu4": 76.75040050698257,
+          "objective": 310.7935697761359
+        },
+        {
+          "beta": 0.02,
+          "cider": 157.24736008873558,
+          "bleu4": 76.75527514456127,
+          "objective": 310.75791037785814
+        },
+        {
+          "beta": 0.04,
+          "cider": 157.24736008873558,
+          "bleu4": 76.75527514456127,
+          "objective": 310.75791037785814
+        },
+        {
+          "beta": 0.06,
+          "cider": 157.24736008873558,
+          "bleu4": 76.75527514456127,
+          "objective": 310.75791037785814
+        },
+        {
+          "beta": 0.08,
+          "cider": 156.99237295917877,
+          "bleu4": 76.81149939846536,
+          "objective": 310.6153717561095
+        },
+        {
+          "beta": 0.1,
+          "cider": 156.9704664400607,
+          "bleu4": 76.7981362833176,
+          "objective": 310.5667390066959
+        },
+        {
+          "beta": 0.12,
+          "cider": 156.78502936331262,
+          "bleu4": 76.85726698806815,
+          "objective": 310.4995633394489
+        },
+        {
+          "beta": 0.14,
+          "cider": 156.78031755216054,
+          "bleu4": 76.87863567598279,
+          "objective": 310.5375889041261
+        },
+        {
+          "beta": 0.16,
+          "cider": 156.7709637417551,
+          "bleu4": 76.8902857800383,
+          "objective": 310.5515353018317
+        },
+        {
+          "beta": 0.18,
+          "cider": 156.7801327665367,
+          "bleu4": 76.8984029981433,
+          "objective": 310.57693876282326
+        },
+        {
+          "beta": 0.2,
+          "cider": 156.328601153947,
+          "bleu4": 76.79178338386028,
+          "objective": 309.91216792166756
+        }
+      ]
+    },
+    "dubai": {
+      "best_beta": 0.1,
+      "points": [
+        {
+          "beta": 0.0,
+          "cider": 164.2851252284746,
+          "bleu4": 61.13695300802667,
+          "objective": 286.55903124452794
+        },
+        {
+          "beta": 0.02,
+          "cider": 164.61681476364413,
+          "bleu4": 60.25717356684126,
+          "objective": 285.13116189732665
+        },
+        {
+          "beta": 0.04,
+          "cider": 164.61681476364413,
+          "bleu4": 60.25717356684126,
+          "objective": 285.13116189732665
+        },
+        {
+          "beta": 0.06,
+          "cider": 164.61681476364413,
+          "bleu4": 60.25717356684126,
+          "objective": 285.13116189732665
+        },
+        {
+          "beta": 0.08,
+          "cider": 165.15403913927096,
+          "bleu4": 60.280378920637844,
+          "objective": 285.7147969805467
+        },
+        {
+          "beta": 0.1,
+          "cider": 165.69599025358502,
+          "bleu4": 60.93605850027166,
+          "objective": 287.56810725412834
+        },
+        {
+          "beta": 0.12,
+          "cider": 165.69599025358502,
+          "bleu4": 60.93605850027166,
+          "objective": 287.56810725412834
+        },
+        {
+          "beta": 0.14,
+          "cider": 165.69599025358502,
+          "bleu4": 60.93605850027166,
+          "objective": 287.56810725412834
+        },
+        {
+          "beta": 0.16,
+          "cider": 165.69599025358502,
+          "bleu4": 60.93605850027166,
+          "objective": 287.56810725412834
+        },
+        {
+          "beta": 0.18,
+          "cider": 165.69599025358502,
+          "bleu4": 60.93605850027166,
+          "objective": 287.56810725412834
+        },
+        {
+          "beta": 0.2,
+          "cider": 165.69599025358502,
+          "bleu4": 60.93605850027166,
+          "objective": 287.56810725412834
+        }
+      ]
+    }
+  }
+}

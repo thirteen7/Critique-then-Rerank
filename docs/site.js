@@ -1,5 +1,6 @@
 import {renderMethod,renderResults} from './panels.js';
 import {renderEvidence} from './evidence.js';
+import {imageCompare,bindImageCompare,mountCaseTabs} from './qualitative.js';
 
 const el = id => document.getElementById(id);
 const all = selector => [...document.querySelectorAll(selector)];
@@ -12,11 +13,11 @@ const esc = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<'
 const media = matchMedia('(prefers-color-scheme: dark)');
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 let override = get('theme'), data, loadFailed = false;
-let caseIndex=0, beta=.12, split=50, side=false, cover='B', tab=0, dataset='levir', moduleIndex=2;
+let caseIndex=0, beta=.12, cover='B', tab=0, dataset='levir', moduleIndex=2;
+const caseView={position:50,side:false};
 let flowRoute='changed';
 const staticLabels=all('[data-zh]').map(node=>[node,node.textContent,node.dataset.zh]);
 const setPressed=(node,value)=>node.setAttribute('aria-pressed',String(value));
-const pressed=value=>`aria-pressed="${value}"`;
 function icon(name){return `<i aria-hidden="true" data-icon="${name}" style="--icon:url('assets/icons/${name}.svg')"></i>`}
 function theme(){
   const dark = override ? override==='dark' : media.matches;
@@ -48,34 +49,33 @@ function motivation(){
     [tr('A state-locked second pass','锁定状态，再做第二次比较'),tr('Stage 1 fixes the state. Stage 2 can refine a changed caption, but it cannot reverse that decision.','第一阶段锁定状态；第二阶段只能在变化描述中精排，不能推翻上一步。')]
   ];
   el('principles').innerHTML=text.map(([title,body],idx)=>`<article><span>0${idx+1} /</span><div><h3>${title}</h3><p>${body}</p></div></article>`).join('');
-  const rows=[['Beam-15 Top-1',146.35], [tr('Stage 1 gate','Stage 1 状态门'),147.93],[tr('Same-state oracle','同状态 Oracle'),168.64],[tr('Full-pool oracle','全池 Oracle'),173.13]];
+  const rows=[['SCST Beam-15 Top-1',146.35], [tr('Stage 1 gate','Stage 1 状态门'),147.93],[tr('Same-state oracle','同状态 Oracle'),168.64],[tr('Full-pool oracle','全池 Oracle'),173.13]];
   el('oracle').innerHTML=`<svg class="chart" viewBox="0 0 470 148" role="img" aria-label="${tr('LEVIR-CC oracle headroom','LEVIR-CC 候选池上限')}"><title>${rows.map(row=>row.join(': ')).join('; ')}</title>${rows.map(([name,value],idx)=>`<text x="0" y="${20+idx*32}" font-size="12">${name}</text><rect x="143" y="${9+idx*32}" width="${value*1.45}" height="12" fill="${['var(--soft)','var(--teal)','var(--clay)','var(--line)'][idx]}"/><text x="467" text-anchor="end" y="${20+idx*32}" font-size="14">${value.toFixed(2)}</text>`).join('')}<text x="143" y="145" font-size="11">${tr('+20.71 above the Stage 1 gate','较 Stage 1 高 20.71')}</text></svg>`;
 }
-const tags=()=>[tr('FP blocked','拦截误报'),tr('Same-state reranking','同状态精排'),tr('Length calibration','长度校准'),tr('Honest boundary','漏报边界')];
+const caseDataset=item=>item.dataset??'LEVIR-CC';
 function caseTabs(){
-  el('case-tabs').innerHTML=data.cases.map((item,idx)=>`<button class="case-tab" ${pressed(caseIndex===idx)} data-case="${idx}"><img loading="lazy" src="${item.image_b}" alt=""><span><small>0${idx+1} / ${item.name.slice(5,11)}</small><strong>${tags()[idx]}</strong></span></button>`).join('');
-  for(const button of all('[data-case]')) button.onclick=()=>{
-    caseIndex=Number(button.dataset.case); beta=data.cases[caseIndex].default_beta; split=50;
-    all('[data-case]').forEach((node,idx)=>setPressed(node,idx===caseIndex)); caseBody();
-  };
+  const labels=data.cases.map(item=>`<strong>${esc(item[`tag_${lang}`])}</strong><small>${caseDataset(item)} / ${item.name.replace(/^test_|\.[^.]+$/g,'')}</small>`);
+  mountCaseTabs(el('case-tabs'),el('case-body'),labels,caseIndex,index=>{
+    caseIndex=index;beta=data.cases[index].default_beta;caseView.position=50;
+    caseBody(true);
+  });
 }
-function caseBody(){
+function caseBody(enter=false){
   const item=data.cases[caseIndex], changed=item.routed_to_stage2;
-  const before=tr('Before','前时相'), after=tr('After','后时相');
-  el('case-body').innerHTML=`<figure><div class="paneltop"><b class="tiny">${item.name}</b><div class="switch"><button id="curtain">${tr('Curtain','拉帘')}</button><button id="side">${tr('Side by side','并排')}</button></div></div>
-  <div class="compare" style="--split:${split}%"><img class="after" src="${item.image_b}" alt="${item.name} · ${after}"><img class="before" src="${item.image_a}" alt="${item.name} · ${before}"><div class="rail"></div><input id="split" type="range" min="0" max="100" value="${split}" aria-label="${tr('Image comparison divider','时相分界线')}"><small class="lab-a">T₁ · ${before}</small><small class="lab-b">T₂ · ${after}</small></div>
-  <figcaption class="note">LEVIR-CC · ${tr('Test split / paired optical imagery','测试集 / 配对光学影像')}</figcaption></figure>
+  const stage1Scores=item.candidates.filter(candidate=>candidate.stage1_prob!=null).sort((first,second)=>second.stage1_prob-first.stage1_prob);
+  const panel=el('case-body');
+  panel.toggleAttribute('data-case-enter',enter);
+  panel.innerHTML=`<figure>${imageCompare(tr,{name:item.name,before:item.image_a,after:item.image_b,pixelated:!!item.resolution},caseView)}
+  <figcaption class="note">${caseDataset(item)} · ${item.name} · ${tr('Test split','测试集')}${item.resolution?` · ${item.resolution} px`:''}</figcaption></figure>
   <div><span class="badge ${item.badge_type==='failure'?'failure':changed?'changed':''}">● ${changed?tr('Changed','有变化'):tr('Unchanged','无变化')}${item.badge_type==='failure'?' / '+tr('False negative','漏报'):''}</span>
   <h3>${esc(item[`title_${lang}`])}</h3><p class="summary">${esc(item[`summary_${lang}`])}</p>
-  <div class="stages"><div class="stage-line"><b>Beam-15 Top-1</b><span lang="en">${esc(item.candidates[0].text)}</span></div><div class="stage-line"><b>Stage 1</b><span lang="en">${esc(item.candidates[item.stage1_anchor].text)}</span></div><div class="stage-line"><b>Stage 2 · β</b><span id="final-caption" aria-live="polite"></span></div></div>
+  <div class="stages"><div class="stage-line"><b>SCST Beam-15 Top-1</b><span lang="en">${esc(item.candidates[0].text)}</span></div><div class="stage-line"><b>Stage 1</b><span lang="en">${esc(item.candidates[item.stage1_anchor].text)}</span></div><div class="stage-line"><b>${changed?'Stage 2 · β':tr('Final caption','最终描述')}</b><span id="final-caption" aria-live="polite"></span></div></div>
   <label class="calibration">β <input id="beta" type="range" min="0" max="0.20" step="0.02" value="${beta}" ${changed?'':'disabled'} aria-label="${tr('Length penalty','长度惩罚')}"><output id="beta-value"></output></label>
-  <div class="tiny">${changed?'log(max(p, 10⁻³⁰)) − β · |c|':tr('State locked: Stage 2 is skipped.','状态已锁定，跳过 Stage 2。')}</div>
+  <div class="tiny">${changed?`log(max(p, 10⁻³⁰)) − β · |c| · Val β = ${item.default_beta.toFixed(2)}`:tr('Stage 2: Skipped — Early Exit','Stage 2：已跳过（提前退出）')}</div>
   ${changed?`<div class="candidate-drawer rank-drawer"><div class="rankhead"><b id="rank-title">${tr('Same-state candidates','同状态候选')}</b><span>${tr('Score','得分')}</span></div><ol class="ranklist" role="list" tabindex="0" aria-labelledby="rank-title">${item.stage2_order.map(index=>`<li class="rank-card" data-index="${index}"><span class="rank-index"><code class="rank-place"></code><small>Beam #${index+1}</small></span><span class="rank-caption" lang="en">${esc(item.candidates[index].text)}</span><span class="rank-score"><code class="rank-value"></code><b>${tr('Selected','选中')}</b></span></li>`).join('')}</ol><div class="candidate-plate"><code class="candidate-plaque">Stage 2 · β</code><span class="candidate-count">${item.stage2_order.length} ${tr('eligible','条候选')}</span><span class="candidate-grip" aria-hidden="true"></span></div></div>`:''}
-  <details><summary>${tr('GT captions','GT 描述')} (${item.references.length})</summary><ol lang="en">${item.references.map(text=>`<li>${esc(text)}</li>`).join('')}</ol></details></div>`;
-  const comparison=document.querySelector('.compare');
-  const setMode=value=>{side=value; comparison.classList.toggle('side',value);setPressed(el('curtain'),!value);setPressed(el('side'),value)};
-  setMode(side);el('side').onclick=()=>setMode(true);el('curtain').onclick=()=>setMode(false);
-  el('split').oninput=event=>{split=Number(event.target.value);comparison.style.setProperty('--split',`${split}%`)};
+  <details><summary>${tr('GT captions','GT 描述')} (${item.references.length})</summary><ol lang="en">${item.references.map(text=>`<li>${esc(text)}</li>`).join('')}</ol></details>
+  <details><summary>${tr('Stage 1 candidate probabilities','Stage 1 候选概率')} (${stage1Scores.length})</summary><ol class="stage1-scores">${stage1Scores.map(candidate=>`<li><code>#${candidate.index+1}</code><span lang="en">${esc(candidate.text)}</span><code>${(100*candidate.stage1_prob).toFixed(2)}%</code></li>`).join('')}</ol></details></div>`;
+  bindImageCompare(panel,tr,caseView);
   el('beta').oninput=event=>{beta=Number(event.target.value);rank()};rank(false);
 }
 function rank(allowMotion=true){
@@ -151,5 +151,10 @@ if(nativeNav&&'onscrollend' in document)document.addEventListener('scrollend',sy
 else window.addEventListener('scroll',markSection,{passive:true});
 window.addEventListener('hashchange',syncAfterScroll);
 window.addEventListener('resize',syncAfterScroll);render();renderEvidence(tr);syncAfterScroll();
-try{const response=await fetch('assets/data/site_data.json');if(!response.ok)throw Error('Data unavailable');data=await response.json()}catch{loadFailed=true}
+try{
+  const response=await fetch('assets/data/site_data.json');
+  if(!response.ok)throw Error('Data unavailable');
+  data=await response.json();
+  data.cases.push(...(data.web_cases??[]));
+}catch{loadFailed=true}
 render();syncAfterScroll();

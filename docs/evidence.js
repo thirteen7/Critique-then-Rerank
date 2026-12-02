@@ -1,3 +1,5 @@
+import {imageCompare,bindImageCompare,mountCaseTabs} from './qualitative.js';
+
 const tasks = [
   {
     label:['Change state','变化状态'], input:['Images only','仅输入影像'],
@@ -82,12 +84,13 @@ const listwiseCaptions=[
 ];
 
 let taskIndex=0, modelIndex=0, imageSwap=false, orderSwap=false;
+const decisionView={position:50,side:false}, modelView={position:50,side:false};
 const el=id=>document.getElementById(id);
 
-function pairedImages(tr,pair,description){
-  return `<figure class="evidence-media"><div class="evidence-images">${[
-    ['A','T₁',tr('Before','前时相')],['B','T₂',tr('After','后时相')]
-  ].map(([phase,time,name])=>`<div><img loading="lazy" decoding="async" width="256" height="256" src="assets/images/test_${pair}_${phase}.png" alt="${name} · test_${pair}"><span><b>${time}</b> ${name}</span></div>`).join('')}</div><figcaption><code>LEVIR-CC · test_${pair}</code>${description?`<span>${description}</span>`:''}</figcaption></figure>`;
+function pairedImages(tr,pair,state,description=''){
+  const name=`test_${pair}`;
+  const viewer=imageCompare(tr,{name,before:`assets/images/${name}_A.webp`,after:`assets/images/${name}_B.webp`},state);
+  return `<figure class="evidence-media">${viewer}<figcaption><code>LEVIR-CC · ${name}</code>${description?`<span>${description}</span>`:''}</figcaption></figure>`;
 }
 
 function choices(buttons,index,control){
@@ -122,8 +125,10 @@ function decision(tr,announce=false){
     result=tr('Stage 1 selects #1; Stage 2 returns #2.','Stage 1 选择第 1 个候选；Stage 2 输出第 2 个候选。');
     cards=`<ol class="evidence-recess evidence-options" role="list">${listwiseCaptions.map((caption,idx)=>`<li class="evidence-card${idx===1?' picked':''}"><code>#${[1,2,4][idx]}</code><span lang="en">${caption}</span>${idx===0?`<b>${tr('Stage 1 · Changed','Stage 1 · 有变化')}</b>`:idx===1?`<b>${tr('Stage 2 · Final','Stage 2 · 输出')}</b>`:''}</li>`).join('')}</ol>`;
   }
-  const drawer=evidenceDrawer(cards,tr('Fig. 11','图 11'),taskIndex===3?tr('3 of 15 candidates shown','展示 15 个候选中的 3 个'):tr('Recorded decision','原始决策记录'),announce);
-  el('decision-panel').innerHTML=`<div class="evidence-spread">${pairedImages(tr,pair,description)}<div class="evidence-response"><span class="evidence-chip ${taskIndex===3?'live-path':''}">${tr(...task.role)}</span><h3>${tr(...task.question)}</h3><p>${tr(...task.summary)}</p>${controls}${drawer}${note}</div></div>`;
+  const drawer=evidenceDrawer(cards,tr('Decision trace','决策过程'),taskIndex===3?tr('3 of 15 candidates shown','展示 15 个候选中的 3 个'):tr('Recorded decision','原始决策记录'),announce);
+  const panel=el('decision-panel');
+  panel.innerHTML=`<div class="evidence-spread">${pairedImages(tr,pair,decisionView,description)}<div class="evidence-response"><span class="evidence-chip ${taskIndex===3?'live-path':''}">${tr(...task.role)}</span><h3>${tr(...task.question)}</h3><p>${tr(...task.summary)}</p>${controls}${drawer}${note}</div></div>`;
+  bindImageCompare(panel,tr,decisionView);
   if(announce)el('evidence-announcement').textContent=`${tr(...task.label)}: ${el('decision-panel').querySelector('[data-verdict]')?.textContent ?? result}`;
 }
 
@@ -136,24 +141,26 @@ function comparison(tr,enter=false){
   const item=comparisons[modelIndex];
   const labels=['GT','CE Beam-15 Top-1','SCST Beam-15 Top-1',tr('Flat reranker','Flat 单阶段重排'),tr('Two-stage','两阶段重排')];
   const ledger=`<dl class="evidence-recess caption-ledger">${item.rows.map((row,idx)=>`<div class="evidence-card${idx===4?' picked':''}"><dt>${labels[idx]}</dt><dd lang="en">${markedCaption(row)}</dd></div>`).join('')}</dl>`;
-  const drawer=evidenceDrawer(ledger,tr('Fig. 12','图 12'),tr('5 recorded captions','5 条原始描述'),enter);
-  el('model-panel').innerHTML=`<div class="evidence-spread">${pairedImages(tr,item.pair)}<div class="evidence-response"><div class="output-heading"><h3>${tr('Recorded captions','论文原始描述')}</h3><span class="tiny">LEVIR-CC</span></div>${drawer}<p class="evidence-insight">${tr(...item.insight)}</p></div></div>`;
+  const drawer=evidenceDrawer(ledger,tr('Caption comparison','描述对照'),tr('5 recorded captions','5 条原始描述'));
+  const panel=el('model-panel');
+  panel.toggleAttribute('data-case-enter',enter);
+  panel.innerHTML=`<div class="evidence-spread">${pairedImages(tr,item.pair,modelView)}<div class="evidence-response"><div class="output-heading"><h3>${tr('Recorded captions','论文原始描述')}</h3><span class="tiny">LEVIR-CC</span></div>${drawer}<p class="evidence-insight">${tr(...item.insight)}</p></div></div>`;
+  bindImageCompare(panel,tr,modelView);
 }
 
 export function renderEvidence(tr){
   const decisionTabs=el('decision-tabs'), modelTabs=el('model-tabs');
   decisionTabs.innerHTML=choices(tasks.map(item=>[tr(...item.label),tr(...item.input)]),taskIndex,'decision-panel');
-  modelTabs.innerHTML=choices(comparisons.map(item=>[tr(...item.label),`test_${item.pair}`]),modelIndex,'model-panel');
   [...decisionTabs.children].forEach((button,index)=>button.onclick=()=>{
     if(index===taskIndex)return;
     taskIndex=index;
+    decisionView.position=50;
     for(const choice of decisionTabs.children)choice.setAttribute('aria-pressed',String(choice===button));
     decision(tr,true);
   });
-  [...modelTabs.children].forEach((button,index)=>button.onclick=()=>{
-    if(index===modelIndex)return;
+  mountCaseTabs(modelTabs,el('model-panel'),comparisons.map(item=>`<strong>${tr(...item.label)}</strong><small>test_${item.pair}</small>`),modelIndex,index=>{
     modelIndex=index;
-    for(const choice of modelTabs.children)choice.setAttribute('aria-pressed',String(choice===button));
+    modelView.position=50;
     comparison(tr,true);
     el('evidence-announcement').textContent=`${tr(...comparisons[index].label)} · test_${comparisons[index].pair}`;
   });

@@ -647,6 +647,51 @@
       ]
     }
   ],
+  "web_cases": [
+    {
+      "id": "dubai_road_count",
+      "name": "13x40.tif",
+      "dataset": "DUBAI-CC",
+      "resolution": "50×50",
+      "tag_en": "Two new roads",
+      "tag_zh": "识别两条新道路",
+      "badge_type": "changed",
+      "default_beta": 0.10,
+      "title_en": "From one road to two on a 50×50 tile",
+      "title_zh": "在 50×50 像素的影像中识别两条道路",
+      "summary_en": "The SCST top caption mentions one road. Stage 1 locks Changed with Beam #15. At the validation-selected β = 0.10, Stage 2 returns Beam #3: two roads were built in the desert.",
+      "summary_zh": "SCST 首选只提到一条道路。Stage 1 用第 15 条候选锁定「有变化」；在验证集选定的 β = 0.10 下，Stage 2 返回第 3 条候选：沙漠中修建了两条道路。",
+      "image_a": "assets/images/dubai_13x40_A.webp",
+      "image_b": "assets/images/dubai_13x40_B.webp",
+      "references": [
+        "two roads have been built",
+        "a couple of streets have been created",
+        "two orthogonal roads were realized",
+        "two roads and some buildings appear in the desert",
+        "some constructions and two new roads were created in the desert"
+      ],
+      "stage1_anchor": 14,
+      "routed_to_stage2": true,
+      "candidates": [
+        {"index": 0, "text": "a road was built in the desert", "words": 7, "is_unchanged": false, "stage1_prob": 0.11579587310552597, "stage2_prob": 0.08148603141307831},
+        {"index": 1, "text": "two roads appear in the desert", "words": 6, "is_unchanged": false, "stage1_prob": 0.11579587310552597, "stage2_prob": 0.16205433011054993},
+        {"index": 2, "text": "two roads were built in the desert", "words": 7, "is_unchanged": false, "stage1_prob": 0.14868485927581787, "stage2_prob": 0.3027573227882385},
+        {"index": 3, "text": "a street was built in the desert", "words": 7, "is_unchanged": false, "stage1_prob": 0.03531574830412865, "stage2_prob": 0.015551880933344364},
+        {"index": 4, "text": "a road was urbanized", "words": 4, "is_unchanged": false, "stage1_prob": 0.007637565955519676, "stage2_prob": 0.0028768086340278387},
+        {"index": 5, "text": "a roads appear in the desert", "words": 6, "is_unchanged": false, "stage1_prob": 0.031166035681962967, "stage2_prob": 0.018759148195385933},
+        {"index": 6, "text": "a road has been built in the desert", "words": 8, "is_unchanged": false, "stage1_prob": 0.09018191695213318, "stage2_prob": 0.05961644649505615},
+        {"index": 7, "text": "a road was realized in the desert", "words": 7, "is_unchanged": false, "stage1_prob": 0.038786761462688446, "stage2_prob": 0.016045549884438515},
+        {"index": 8, "text": "two roads was built in the desert", "words": 7, "is_unchanged": false, "stage1_prob": 0.0321553535759449, "stage2_prob": 0.007579381577670574},
+        {"index": 9, "text": "a wide road was built in the desert", "words": 8, "is_unchanged": false, "stage1_prob": 0.04980318620800972, "stage2_prob": 0.027294401079416275},
+        {"index": 10, "text": "three roads appear in the desert", "words": 6, "is_unchanged": false, "stage1_prob": 0.03759342059493065, "stage2_prob": 0.028160816058516502},
+        {"index": 11, "text": "a big road was built in the desert", "words": 8, "is_unchanged": false, "stage1_prob": 0.04259892553091049, "stage2_prob": 0.018759148195385933},
+        {"index": 12, "text": "a roads were built in the desert", "words": 7, "is_unchanged": false, "stage1_prob": 0.03422919660806656, "stage2_prob": 0.014160148799419403},
+        {"index": 13, "text": "some roads appear in the desert", "words": 6, "is_unchanged": false, "stage1_prob": 0.061981067061424255, "stage2_prob": 0.04942377656698227},
+        {"index": 14, "text": "two roads appeared in the desert", "words": 6, "is_unchanged": false, "stage1_prob": 0.15827420353889465, "stage2_prob": 0.19547481834888458}
+      ],
+      "stage2_order": [0, 12, 7, 4, 3, 5, 10, 1, 9, 14, 13, 2, 11, 8, 6]
+    }
+  ],
   "val_curves": {
     "levir": {
       "best_beta": 0.12,

@@ -1,4 +1,3 @@
-import {mountRouteStory} from './route-story.js';
 const byId=id=>document.getElementById(id);
 const names={levir:'LEVIR-CC',whu:'WHU-CDC',dubai:'DUBAI-CC'};
 const metrics=['CIDEr-D','BLEU-4','METEOR','ROUGE-L','Sₘ*'];
@@ -9,14 +8,12 @@ const main={
 };
 const betas={levir:0.12,whu:0,dubai:0.10};
 const fixed=value=>value.toFixed(2);
+const ceGreedy='RSCaMa (CE Greedy)';
+const scstTop='SCST Beam-15 Top-1';
 function table(label,headers,rows,highlight=true){
   return `<div class="tablebox" tabindex="0" role="region" aria-label="${label}"><table aria-label="${label}"><thead><tr>${headers.map(text=>`<th scope="col">${text}</th>`).join('')}</tr></thead><tbody>${rows.map((row,idx)=>`<tr class="${highlight&&idx===rows.length-1?'best':''}"><th scope="row">${row[0]}</th>${row.slice(1).map(value=>`<td>${value}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 export function renderMethod(tr,selected,onSelect,activeRoute,onRoute){
-  const examples={
-    changed:{pair:'000079',top:'some buildings appear in the woods',other:'two houses appear in the woods',beam:5,anchor:1},
-    unchanged:{pair:'000033',top:'a building appears at the bottom of the scene',other:'the scene is the same as before',beam:3,anchor:3}
-  };
   const blocks=[
     [tr('Paired images','双时相影像'),'T₁ / T₂',tr('The generator and both judges read the paired observations of the same site.','生成器和两个阶段的判别模型都读取同一地点的两期影像。')],
     ['SCST RSCaMa','Beam-15',tr('The SCST-tuned decoder proposes up to 15 captions. The decision model selects from this pool without rewriting the text.','经 SCST 微调的解码器生成最多 15 条候选描述；判别模型从中选句，不改写文字。')],
@@ -31,22 +28,19 @@ export function renderMethod(tr,selected,onSelect,activeRoute,onRoute){
     [tr('Change subset','有变化子集'),tr('Filtered pool','筛选后的候选池'),tr('Remove no-change captions and duplicate text. Stage 2 cannot return a caption that reverses the state.','移除无变化描述和重复文本。Stage 2 不会选出反转状态的句子。')]
   ];
   const graph=byId('diagram');
-  const chapter=Number(graph.querySelector('.route-story')?.dataset.chapter??0);
-  const openBeam=graph.querySelector('#flow-beams details[open]')?.dataset.beam;
   const button=(index,label=blocks[index][0])=>`<button type="button" class="flow-node" data-node="${index}" aria-controls="module-detail">${label}</button>`;
-  const photoPair=()=>['A','B'].map((phase,index)=>`<div><img data-flow-phase="${phase}" loading="lazy" decoding="async" width="256" height="256" alt=""><span>${index?'T₂':'T₁'}</span></div>`).join('');
-  const branch=(route,label,eyebrow,description,steps)=>`<article class="flow-lane ${route}"><div class="flow-lane-head"><h3><span aria-hidden="true" class="flow-lane-id">${route==='unchanged'?'A':'B'}</span>${label}</h3><span>${eyebrow}</span></div><div class="flow-steps">${steps}</div><p class="flow-output"><code>#${examples[route].beam}</code><span lang="en">${examples[route].other}</span></p><p class="flow-evidence-label">${description} · test_${examples[route].pair}</p></article>`;
-  graph.innerHTML=`<div class="flow-board"><div class="flow-toolbar"><span class="flow-micro"><i></i>${tr('Inference map','推理路线图')}</span><div class="flow-switch" role="group" aria-label="${tr('Trace an archived example','选择论文案例路线')}"><span>${tr('Replay a route','回放路线')}</span><button type="button" data-flow-route="unchanged" aria-controls="method-flow">${tr('Unchanged','无变化')}</button><button type="button" data-flow-route="changed" aria-controls="method-flow">${tr('Changed','有变化')}</button></div></div>
-  <div class="route-story"></div><div id="method-flow" class="flow-map"><div class="flow-intake">
-    <div class="flow-input"><div class="flow-cardhead"><span class="flow-micro">01 / ${tr('Evidence','证据')}</span><span class="flow-scene" id="flow-scene"></span></div>${button(0)}<div class="flow-photos">${photoPair()}</div></div>
-    <div class="flow-generator"><span class="flow-micro">02 / ${tr('Candidate pool','候选生成')}</span><div class="flow-gen-head">${button(1)}</div><div class="candidate-drawer method-drawer"><div id="flow-beams" class="candidate-stack" role="group" aria-label="${tr('Archived Beam-15 candidates','Beam-15 论文案例候选')}"></div><div class="candidate-plate"><code class="candidate-plaque">Beam-15</code><span class="candidate-count" aria-hidden="true">02 / 15</span><span class="candidate-grip" aria-hidden="true"></span></div></div><p class="flow-muted">${tr('2 of 15 shown · Open a card to see the decision','展示 15 条中的 2 条 · 点开卡片看决策')}</p></div>
-  </div><div class="flow-arrow" aria-hidden="true"></div><article class="flow-gate"><span class="flow-micro">03 / Elephant-1</span><svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 2 46 24 24 46 2 24Z"/><path d="M24 11v14m0 0-9 9m9-9 9 9"/><circle cx="24" cy="24" r="3"/></svg>${button(2,tr('Stage 1 · State gate','Stage 1 · 变化状态门'))}<p>${tr('Scores the full list against both images.','对照两期影像，给完整候选列表评分。')}</p><p id="flow-anchor" class="flow-anchor" role="status"></p></article>
+  const branch=(route,label,eyebrow,description,steps)=>`<article class="flow-lane ${route}"><div class="flow-lane-head"><h3><span aria-hidden="true" class="flow-lane-id">${route==='unchanged'?'A':'B'}</span>${label}</h3><span>${eyebrow}</span></div><div class="flow-steps">${steps}</div><p class="flow-evidence-label">${description}</p></article>`;
+  graph.innerHTML=`<div class="flow-board"><div class="flow-toolbar"><span class="flow-micro"><i></i>${tr('Inference map','推理路线图')}</span><div class="flow-switch" role="group" aria-label="${tr('Highlight an inference branch','高亮推理分支')}"><span>${tr('Highlight a branch','高亮分支')}</span><button type="button" data-flow-route="unchanged" aria-controls="method-flow">${tr('Unchanged','无变化')}</button><button type="button" data-flow-route="changed" aria-controls="method-flow">${tr('Changed','有变化')}</button></div></div>
+  <div id="method-flow" class="flow-map"><div class="flow-intake">
+    <div class="flow-input"><span class="flow-micro">01 / T₁ · T₂</span>${button(0)}</div>
+    <div class="flow-generator"><span class="flow-micro">02 / Beam-15</span><div class="flow-gen-head">${button(1)}</div></div>
+  </div><div class="flow-arrow" aria-hidden="true"></div><article class="flow-gate"><span class="flow-micro">03 / Elephant-1</span><svg viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M24 2 46 24 24 46 2 24Z"/><path d="M24 11v14m0 0-9 9m9-9 9 9"/><circle cx="24" cy="24" r="3"/></svg>${button(2,tr('Stage 1 · State gate','Stage 1 · 变化状态门'))}<p>${tr('Scores the full list against both images.','对照两期影像，给完整候选列表评分。')}</p></article>
   <div class="flow-fork" aria-hidden="true"><span class="fork-in"></span><span class="fork-up"></span><span class="fork-down"></span><span class="fork-junction"></span></div><div class="flow-lanes">
   ${branch('unchanged',tr('Unchanged','无变化'),tr('Early exit','提前退出'),tr('Stage 2 skipped','跳过 Stage 2'),button(3))}
-  ${branch('changed',tr('Changed','有变化'),tr('Same-state only','仅在同状态内'),tr('Stage 2 output','Stage 2 输出'),`${button(10)}<span aria-hidden="true">→</span>${button(4,tr('Stage 2 rerank','Stage 2 精排'))}<span aria-hidden="true">→</span>${button(5,tr('β · Length','β · 长度'))}<code class="flow-formula">log max(p₂, 10⁻³⁰) − β · |c|</code>`)}
+  ${branch('changed',tr('Changed','有变化'),tr('Same-state only','仅在同状态内'),tr('Return the selected change caption','返回选中的变化描述'),`${button(10)}<span aria-hidden="true">→</span>${button(4,tr('Stage 2 rerank','Stage 2 精排'))}<span aria-hidden="true">→</span>${button(5,tr('β · Length','β · 长度'))}`)}
   </div></div>
   <div class="flow-training"><div class="flow-training-title"><span class="flow-micro"><i></i>${tr('Training only','仅训练')}</span><p>${tr('Supervision updates the adapters.','这些监督信号用于更新适配器。')}</p></div><div><b>→ Stage 1</b><div class="flow-training-nodes">${button(9)}</div></div><div><b>→ Stage 2</b><div class="flow-training-nodes">${button(6)}${button(7)}${button(8)}</div></div></div>
-  <div class="method-key"><p class="tiny">${tr('Archived LEVIR-CC examples · Select a node for details','LEVIR-CC 论文案例 · 点选节点查看细节')}</p><a href="assets/diagrams/inference-workflow.html" hreflang="en" target="_blank" rel="noopener">${tr('Open workflow viewer','打开流程查看器（英文）')} <span aria-hidden="true">↗</span></a></div></div>`;
+  <div class="method-key"><a href="#cases">${tr('Inspect candidate scores in Cases','到案例区查看候选得分')} <span aria-hidden="true">↓</span></a><a href="assets/diagrams/inference-workflow.html" hreflang="en" target="_blank" rel="noopener">${tr('Open workflow viewer','打开流程查看器（英文）')} <span aria-hidden="true">↗</span></a></div></div>`;
   const nodes=[...graph.querySelectorAll('[data-node]')];
   const select=index=>{
     onSelect(index);nodes.forEach(node=>node.setAttribute('aria-pressed',String(Number(node.dataset.node)===index)));
@@ -54,32 +48,15 @@ export function renderMethod(tr,selected,onSelect,activeRoute,onRoute){
   };
   nodes.forEach(node=>{node.onclick=node.onfocus=()=>select(Number(node.dataset.node));node.onpointerenter=event=>{if(event.pointerType==='mouse')select(Number(node.dataset.node))}});
   const routeButtons=[...graph.querySelectorAll('[data-flow-route]')];
-  const updateStory=mountRouteStory(graph.querySelector('.route-story'),tr,chapter);
-  const showRoute=(route,expandedBeam)=>{
-    const item=examples[route],changed=route==='changed';
-    if(byId('method-flow').dataset.route===route)return;
+  const showRoute=route=>{
     onRoute(route);byId('method-flow').dataset.route=route;
-    updateStory(route,item);
     routeButtons.forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.flowRoute===route)));
-    byId('flow-scene').textContent=`test_${item.pair}`;
-    byId('flow-beams').innerHTML=[[1,item.top],[item.beam,item.other]].map(([rank,caption])=>{
-      const anchor=rank===item.anchor;
-      const role=anchor?'anchor':changed?'final':'top';
-      const label=anchor?'Stage 1':changed?'Stage 2':'Top-1';
-      const note=anchor
-        ? changed?tr('Stage 1 uses this caption to lock the state to Changed. Stage 2 can still choose another changed caption.','Stage 1 用这条候选锁定「有变化」；Stage 2 仍可改选另一条变化描述。'):tr('Stage 1 locks the state to Unchanged and returns this caption. Stage 2 is skipped.','Stage 1 锁定「无变化」并返回这条原句，不执行 Stage 2。')
-        : changed?tr('Stage 2 selects this caption from the changed subset, refining “some buildings” to “two houses”.','Stage 2 从变化候选中选出这句，把「一些建筑」细化为「两栋房屋」。'):tr('Beam-15 ranks this false alarm first, but the Stage 1 state gate blocks it.','Beam-15 把这条误报排在首位，但 Stage 1 的状态门拦截了它。');
-      return `<details class="candidate-card" name="method-candidates" data-beam="${rank}" data-role="${role}"${String(rank)===expandedBeam?' open':''}><summary class="candidate-edge"><span class="candidate-tab">#${rank} <span aria-hidden="true">·</span> ${label}</span><span class="candidate-caption" lang="en">${caption}</span></summary><div class="candidate-face"><p>${note}</p></div></details>`;
-    }).join('');
-    byId('flow-anchor').textContent=`#${item.anchor} → ${changed?tr('Changed','有变化'):tr('Unchanged','无变化')}`;
-    graph.querySelectorAll('[data-flow-phase]').forEach(image=>{
-      const phase=image.dataset.flowPhase;
-      image.src=`assets/images/test_${item.pair}_${phase}.png`;
-      image.alt=`test_${item.pair} · ${phase==='A'?tr('Before','前时相'):tr('After','后时相')}`;
-    });
   };
-  routeButtons.forEach(node=>node.onclick=()=>showRoute(node.dataset.flowRoute));
-  showRoute(activeRoute,openBeam);
+  routeButtons.forEach(node=>node.onclick=()=>{
+    showRoute(node.dataset.flowRoute);
+    select(node.dataset.flowRoute==='unchanged'?3:4);
+  });
+  showRoute(activeRoute);
   select(selected);
 }
 function curve(tr,key,record){
@@ -107,17 +84,20 @@ export function renderResults({tr,tab,dataset,curves,changeTab,changeDataset}){
   tabs.innerHTML=titles.map((title,idx)=>`<button id="tab-${idx}" role="tab" aria-controls="view-${idx}" aria-selected="${idx===tab}" tabindex="${idx===tab?0:-1}" ${idx===tab?'focusgroupstart':''}>${title}</button>`).join('');
   [...tabs.children].forEach((button,idx)=>{button.onclick=()=>changeTab(idx);button.onkeydown=event=>{const dest={ArrowLeft:(idx+2)%3,ArrowRight:(idx+1)%3,Home:0,End:2}[event.key];if(dest!==undefined){event.preventDefault();changeTab(dest)}}});
   const mainRows=Object.entries(main).map(([key,[base,pool,final]])=>{
-    const baseline=key==='levir'?tr('RSCaMa CE · greedy','RSCaMa CE · 贪心解码'):'RSCaMa';
-    const gain=metric=>{const delta=final[metric]-base[metric];return `${delta>=0?'+':''}${fixed(delta)}`};
-    const rows=[[baseline,'—',base],['SCST Beam-15 Top-1','—',pool],['Critique-then-Rerank',fixed(betas[key]),final]];
-    return `<div class="benchmark-heading"><h3>${names[key]}</h3><span>${tr('Final vs baseline','最终结果较基线')} · <b>CIDEr-D ${gain(0)}</b> / <b>BLEU-4 ${gain(1)}</b></span></div>${table(names[key],[tr('Method','方法'),'β',...metrics],rows.map(([label,beta,scores])=>[label,beta,...scores.map(fixed)]))}`;
+    const baseline=key==='levir'?ceGreedy:tr('RSCaMa (reported)','RSCaMa（文献报告值）');
+    const gain=(metric,label)=>{
+      const delta=final[metric]-pool[metric];
+      return `<b${delta<0?' class="metric-down"':''}>${label} ${delta<0?'−':'+'}${fixed(Math.abs(delta))}</b>`;
+    };
+    const rows=[[baseline,'—',base],[scstTop,'—',pool],['Critique-then-Rerank',fixed(betas[key]),final]];
+    return `<div class="benchmark-heading"><h3>${names[key]}</h3><span>${tr(`vs. ${scstTop} (same pool)`,`相对 ${scstTop}（同候选池）`)} · ${gain(0,'CIDEr-D')} / ${gain(1,'BLEU-4')}</span></div>${table(names[key],[tr('Method','方法'),'β',...metrics],rows.map(([label,beta,scores])=>[label,beta,...scores.map(fixed)]))}`;
   }).join('');
   const steps=[
-    [tr('Official CE greedy','官方 CE 贪心'),138.95,65.55,137,12],[tr('CE Beam-15 top-1','CE Beam-15 首选'),139.50,67.84,170,4],
-    [tr('SCST greedy','SCST 贪心'),146.34,66.96,91,36],['SCST Beam-15 Top-1',146.35,67.14,92,35],
+    [ceGreedy,138.95,65.55,137,12],['CE Beam-15 Top-1',139.50,67.84,170,4],
+    ['SCST (Greedy)',146.34,66.96,91,36],[scstTop,146.35,67.14,92,35],
     ['+ Stage 1',147.93,67.54,105,20],['+ Stage 2 · β = 0',148.72,67.78,105,20],['+ Val β = 0.12',147.65,69.35,105,20]
   ];
-  const bodies=[mainRows,
+  const bodies=[mainRows+`<p class="note">${tr('The labels compare reranking with the first caption from the same SCST pool. The WHU-CDC and DUBAI-CC RSCaMa rows are reported benchmark scores.','增减标签以同一 SCST 候选池的首选为基线。WHU-CDC 和 DUBAI-CC 的 RSCaMa 行为文献报告结果。')}</p>`,
     table('LEVIR-CC',[tr('Configuration','配置'),'CIDEr-D','BLEU-4','FN','FP'],steps.map(([name,cider,bleu,fn,fp])=>[name,fixed(cider),fixed(bleu),fn,fp]))+`<p class="note">${tr('FN: missed changes. FP: false alarms. Both counts stay fixed after Stage 1.','FN 为漏报，FP 为误报。Stage 1 之后两项计数固定。')}</p>`,
     `<div class="dataset">${Object.entries(names).map(([key,name])=>`<button id="ds-${key}" aria-pressed="${key===dataset}">${name}</button>`).join('')}</div>`+(curves?curve(tr,dataset,curves[dataset]):tr('Validation data unavailable.','验证数据暂不可用。'))];
   byId('result-panel').innerHTML=bodies.map((body,idx)=>`<div role="tabpanel" id="view-${idx}" aria-labelledby="tab-${idx}" tabindex="0" ${idx===tab?'':'hidden="until-found"'}><div>${body}</div></div>`).join('');

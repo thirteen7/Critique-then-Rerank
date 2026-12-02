@@ -13953,7 +13953,8 @@
           var box;
           try { box = child.getBBox(); } catch (_) { return; }
           if (!box || !Number.isFinite(box.x) || !Number.isFinite(box.y)) return;
-          var next = { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height };
+          var width = typeof child.getComputedTextLength === 'function' ? Math.max(box.width, child.getComputedTextLength()) : box.width;
+          var next = { left: box.x, top: box.y, right: box.x + width, bottom: box.y + box.height };
           if (!bounds) bounds = next;
           else {
             bounds.left = Math.min(bounds.left, next.left);
@@ -13964,15 +13965,16 @@
         });
         return bounds;
       }
-      function layoutLegendEntry(entry) {
+      function layoutLegendEntry(entry, previous) {
         var bounds = legendSourceBounds(entry);
         var hit = entry.querySelector('[data-legend-hit]');
         var badge = entry.querySelector('[data-legend-count-badge]');
-        if (!bounds || !hit || !badge) return false;
+        if (!bounds || !hit || !badge) return previous;
         var count = entry.getAttribute('data-legend-count') || '0';
         var centerY = (bounds.top + bounds.bottom) / 2;
         var badgeWidth = Math.max(14, count.length * 5 + 8);
-        var badgeX = bounds.right + 3;
+        var authoredRight = Number(entry.getAttribute('data-legend-x')) + Number(entry.getAttribute('data-legend-width'));
+        var badgeX = Math.max(bounds.right + 6, authoredRight);
         var hitX = bounds.left - 5;
         var hitRight = badgeX + badgeWidth + 4;
         hit.setAttribute('x', hitX.toFixed(2));
@@ -13989,12 +13991,17 @@
         badgeRect.setAttribute('rx', '7');
         badgeText.setAttribute('x', (badgeX + badgeWidth / 2).toFixed(2));
         badgeText.setAttribute('y', (centerY + 2.5).toFixed(2));
-        return true;
+        var shift = previous && Math.abs(centerY - previous.centerY) < 12 ? Math.max(0, previous.right + 5 - hitX) : 0;
+        if (shift) entry.setAttribute('transform', 'translate(' + shift.toFixed(2) + ' 0)');
+        else entry.removeAttribute('transform');
+        return { centerY: centerY, right: hitRight + shift };
       }
       function layoutLegendBridge() {
-        legendEntries.forEach(layoutLegendEntry);
         if (!legendBridge) return;
-        Array.prototype.forEach.call(legendBridge.querySelectorAll('[data-legend-zero]'), layoutLegendEntry);
+        var previous = null;
+        Array.prototype.forEach.call(legendBridge.querySelectorAll('[data-legend-kind]'), function (entry) {
+          previous = layoutLegendEntry(entry, previous);
+        });
       }
       function decorateLegendBridge() {
         legendEntries = [];
@@ -14039,9 +14046,9 @@
         legendBridge.setAttribute('aria-label', viewerText('viewer.lens.legend'));
         syncLegendBridge();
         layoutLegendBridge();
-        try {
-          if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutLegendBridge);
-        } catch (_) {}
+        if (document.fonts) {
+          document.fonts.ready.then(layoutLegendBridge);
+        }
         return true;
       }
       function syncLegendBridge() {

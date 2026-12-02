@@ -80,8 +80,15 @@ function curve(tr,key,record){
 export function renderResults({tr,tab,dataset,curves,changeTab,changeDataset}){
   const titles=[tr('Main benchmarks','主表对比'),tr('LEVIR decomposition','LEVIR 逐步拆解'),tr('Validation β curve','验证集 β 曲线')];
   const tabs=byId('result-tabs');
+  const previous=tabs.querySelector('[aria-selected=true] .result-cursor');
+  const from=previous?.parentElement.id!==`tab-${tab}` && matchMedia('(prefers-reduced-motion:no-preference)').matches ? previous?.getBoundingClientRect() : null;
   tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',tr('Result views','结果视图'));tabs.setAttribute('focusgroup','tablist nomemory');
-  tabs.innerHTML=titles.map((title,idx)=>`<button id="tab-${idx}" role="tab" aria-controls="view-${idx}" aria-selected="${idx===tab}" tabindex="${idx===tab?0:-1}" ${idx===tab?'focusgroupstart':''}>${title}</button>`).join('');
+  tabs.innerHTML=titles.map((title,idx)=>`<button id="tab-${idx}" role="tab" aria-controls="view-${idx}" aria-selected="${idx===tab}" tabindex="${idx===tab?0:-1}" ${idx===tab?'focusgroupstart':''}>${title}${idx===tab?'<i class="result-cursor" aria-hidden="true"></i>':''}</button>`).join('');
+  const cursor=tabs.querySelector('.result-cursor');
+  if(from?.width && cursor.animate){
+    const to=cursor.getBoundingClientRect();
+    if(to.width)cursor.animate([{transform:`translateX(${from.left-to.left}px) scaleX(${from.width/to.width})`},{transform:'none'}],{duration:380,easing:getComputedStyle(cursor).getPropertyValue('--settle').trim()});
+  }
   [...tabs.children].forEach((button,idx)=>{button.onclick=()=>changeTab(idx);button.onkeydown=event=>{const dest={ArrowLeft:(idx+2)%3,ArrowRight:(idx+1)%3,Home:0,End:2}[event.key];if(dest!==undefined){event.preventDefault();changeTab(dest)}}});
   const mainRows=Object.entries(main).map(([key,[base,pool,final]])=>{
     const baseline=key==='levir'?ceGreedy:tr('RSCaMa (reported)','RSCaMa（文献报告值）');

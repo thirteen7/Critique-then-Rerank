@@ -33,6 +33,31 @@ el('theme').onclick=()=>{
   store('theme',override); theme();
 };
 media.addEventListener('change',theme);
+const hero=el('overview');
+const aim=hero.querySelector('.sights');
+const canAim=matchMedia('(hover:hover) and (pointer:fine) and (min-width:721px) and (prefers-reduced-motion:no-preference)');
+let aimFrame=0, pointerX=0, pointerY=0;
+function centerAim(){
+  cancelAnimationFrame(aimFrame);aimFrame=0;
+  aim.removeAttribute('data-tracking');
+  aim.style.removeProperty('--aim-x');aim.style.removeProperty('--aim-y');
+}
+hero.addEventListener('pointermove',event=>{
+  if(!canAim.matches||event.pointerType!=='mouse')return;
+  pointerX=event.clientX;pointerY=event.clientY;
+  if(aimFrame)return;
+  aimFrame=requestAnimationFrame(()=>{
+    aimFrame=0;
+    const bounds=hero.getBoundingClientRect();
+    const offset=(position,origin,size,limit)=>Math.max(-1,Math.min(1,(position-origin)/size*2-1))*limit;
+    aim.style.setProperty('--aim-x',`${offset(pointerX,bounds.left,bounds.width,12).toFixed(2)}px`);
+    aim.style.setProperty('--aim-y',`${offset(pointerY,bounds.top,bounds.height,8).toFixed(2)}px`);
+    aim.dataset.tracking='';
+  });
+});
+hero.addEventListener('pointerleave',centerAim);
+hero.addEventListener('pointercancel',centerAim);
+canAim.addEventListener('change',centerAim);
 function coverImage(phase){
   cover=phase;
   document.querySelector('.cover').src=`assets/images/cover_${phase}.png`;

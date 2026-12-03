@@ -401,6 +401,12 @@
   .compare-toolbar .switch button{padding-inline:7px}
 }
 .sights{--aim-x:0px;--aim-y:0px}
+.pool-scores{margin-block:14px 10px;table-layout:fixed;white-space:normal;font-variant-numeric:tabular-nums}
+.pool-scores th:first-child{width:46%;text-align:left;overflow-wrap:anywhere}
+.pool-scores td,.pool-scores th{padding:8px clamp(4px,1vw,10px)}
+.pool-scores tfoot tr>*{border-top:1px solid var(--line);border-bottom:0;color:var(--teal);font-weight:650}
+.pool-bar{display:block;margin-top:4px;height:3px;border-radius:2px;background:var(--line)}
+.pool-bar i{display:block;height:100%;border-radius:inherit;background:currentColor}.pool-scores tr:not(.best) .pool-bar{color:var(--soft)}
 .sights span::before,.sights span::after{content:"";position:absolute;inset:50% auto auto 50%;translate:-50% -50%;border:1px solid #edf8e95e;border-radius:50%;width:66px;height:66px}
 .sights span::after{width:82px;height:82px;border-style:dashed;border-color:#edf8e943}
 #result-tabs{--settle:cubic-bezier(.22,.86,.25,1);isolation:isolate}

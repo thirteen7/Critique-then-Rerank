@@ -74,8 +74,13 @@ function motivation(){
     [tr('A state-locked second pass','锁定状态，再做第二次比较'),tr('Stage 1 fixes the state. Stage 2 can refine a changed caption, but it cannot reverse that decision.','第一阶段锁定状态；第二阶段只能在变化描述中精排，不能推翻上一步。')]
   ];
   el('principles').innerHTML=text.map(([title,body],idx)=>`<article><span>0${idx+1} /</span><div><h3>${title}</h3><p>${body}</p></div></article>`).join('');
-  const rows=[['SCST Beam-15 Top-1',146.35], [tr('Stage 1 gate','Stage 1 状态门'),147.93],[tr('Same-state oracle','同状态 Oracle'),168.64],[tr('Full-pool oracle','全池 Oracle'),173.13]];
-  el('oracle').innerHTML=`<svg class="chart" viewBox="0 0 470 148" role="img" aria-label="${tr('LEVIR-CC oracle headroom','LEVIR-CC 候选池上限')}"><title>${rows.map(row=>row.join(': ')).join('; ')}</title>${rows.map(([name,value],idx)=>`<text x="0" y="${20+idx*32}" font-size="12">${name}</text><rect x="143" y="${9+idx*32}" width="${value*1.45}" height="12" fill="${['var(--soft)','var(--teal)','var(--clay)','var(--line)'][idx]}"/><text x="467" text-anchor="end" y="${20+idx*32}" font-size="14">${value.toFixed(2)}</text>`).join('')}<text x="143" y="145" font-size="11">${tr('+20.71 above the Stage 1 gate','较 Stage 1 高 20.71')}</text></svg>`;
+  const baseline=[146.35,67.14];
+  const rows=[['SCST Beam-15 Top-1',baseline],['Critique-then-Rerank',[147.65,69.35]],[tr('Same-state oracle','同状态 Oracle'),[168.64,76.41]],[tr('Full-pool oracle','全池 Oracle'),[173.13,77.34]]];
+  const scale=[180,80];
+  const score=(value,col)=>`<td>${value.toFixed(2)}<span class="pool-bar" aria-hidden="true"><i style="width:${value/scale[col]*100}%"></i></span></td>`;
+  el('oracle').innerHTML=`<table class="pool-scores" aria-labelledby="pool-title"><thead><tr><th scope="col">${tr('Selection','选句方式')}</th><th scope="col">CIDEr-D</th><th scope="col">BLEU-4</th></tr></thead>
+    <tbody>${rows.map(([name,values],idx)=>`<tr${idx===1?' class="best"':''}><th scope="row">${name}</th>${values.map(score).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><th scope="row">${tr('Reranking gain vs. Top-1','重排相对 Top-1 的增益')}</th>${rows[1][1].map((value,col)=>`<td>+${(value-baseline[col]).toFixed(2)}</td>`).join('')}</tr></tfoot></table>`;
 }
 const caseDataset=item=>item.dataset??'LEVIR-CC';
 function caseTabs(){

@@ -51,9 +51,13 @@ Set `VISUAL=weights/whu/visual_ce.pt` for WHU-CDC or `VISUAL=weights/dubai/visua
 
 Use the environments and dataset paths above. Set `D`, `IMAGES`, `VISUAL`, and `BASE` before running the commands. Use a new output directory for each run. The generator starts from a CE checkpoint. If the decoder is stored separately, add `--ce /path/to/decoder.pt` to the generator training command.
 
-The example below uses `--fresh-lora` to train a new Stage 1 adapter on the original [Elephant-1 base model](https://huggingface.co/baselabs/elephant-1). Set `BASE` to the [snapshot used in the paper](https://huggingface.co/baselabs/elephant-1/tree/b3f8a93462fb1051a9de031e94a7ff380e254072).
+Set `BASE` to the [Elephant-1 snapshot used in the paper](https://huggingface.co/baselabs/elephant-1/tree/b3f8a93462fb1051a9de031e94a7ff380e254072). All three datasets share the same [Stage 1 judge initialization](https://huggingface.co/thirteen7/Critique-then-Rerank/tree/main/weights/judge_initialization), a rank-8 LoRA trained on LEVIR-CC to detect changes and verify captions. Download it once from the GitHub checkout root before training.
 
-The paper experiments initialized Stage 1 with a separate LoRA adapter trained on LEVIR-CC. This adapter is not included in the public release, so results with `--fresh-lora` may differ. If you have the original adapter, replace `--fresh-lora` with `--initialization /path/to/judge_initialization`.
+```bash
+hf download thirteen7/Critique-then-Rerank --include "weights/judge_initialization/*" --include "weights/SHA256SUMS" --local-dir .
+```
+
+Stage 1 loads `weights/judge_initialization` by default. To train a new adapter on the original [Elephant-1 base model](https://huggingface.co/baselabs/elephant-1), replace `--initialization weights/judge_initialization` with `--fresh-lora`. This changes the paper's initialization. For inference with published checkpoints, use the dataset-specific Stage 1 and Stage 2 adapters directly.
 
 ```bash
 CAP=.venv-caption/bin/python
@@ -64,7 +68,7 @@ $CAP train.py generator "$D" --images "$IMAGES" --visual "$VISUAL" --output "$RU
 $CAP infer.py beam "$D" --split val --images "$IMAGES" --visual "$VISUAL" \
   --generator "$RUN/generator/generator.pt" --output "$RUN/val-beams.json"
 $JUDGE -m torch.distributed.run --standalone --nproc-per-node=2 train.py stage1 "$D" \
-  --base "$BASE" --images "$IMAGES" --fresh-lora \
+  --base "$BASE" --images "$IMAGES" --initialization weights/judge_initialization \
   --val-beams "$RUN/val-beams.json" --output "$RUN/stage1"
 $JUDGE -m torch.distributed.run --standalone --nproc-per-node=2 train.py stage2 "$D" \
   --base "$BASE" --images "$IMAGES" --previous "$RUN/stage1" \

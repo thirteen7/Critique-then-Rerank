@@ -51,7 +51,9 @@ Set `VISUAL=weights/whu/visual_ce.pt` for WHU-CDC or `VISUAL=weights/dubai/visua
 
 Use the environments and dataset paths above. Set `D`, `IMAGES`, `VISUAL`, and `BASE` before running the commands. Use a new output directory for each run. The generator starts from a CE checkpoint. If the decoder is stored separately, add `--ce /path/to/decoder.pt` to the generator training command.
 
-The paper runs used a warm-start decision adapter. To follow that initialization, replace `--fresh-lora` below with `--initialization /path/to/judge_initialization` pointing to the original PEFT adapter directory. The default path is `weights/judge_initialization`. This adapter is a separate prerequisite for the warm start. The example uses a newly initialized Stage 1 LoRA on the pretrained Elephant base, so its results can differ from the paper.
+The example below uses `--fresh-lora` to train a new Stage 1 adapter on the original [Elephant-1 base model](https://huggingface.co/baselabs/elephant-1). Set `BASE` to the [snapshot used in the paper](https://huggingface.co/baselabs/elephant-1/tree/b3f8a93462fb1051a9de031e94a7ff380e254072).
+
+The paper experiments initialized Stage 1 with a separate LoRA adapter trained on LEVIR-CC. This adapter is not included in the public release, so results with `--fresh-lora` may differ. If you have the original adapter, replace `--fresh-lora` with `--initialization /path/to/judge_initialization`.
 
 ```bash
 CAP=.venv-caption/bin/python

@@ -1,6 +1,7 @@
-"""Caption decoder used for Beam-15 inference."""
+"""Caption decoder used by both supervised CE and self-critical training."""
 import torch
 from torch import nn
+from torch.nn import functional as F
 
 from vendor.rscama.model_decoder import DecoderTransformer
 
@@ -22,6 +23,30 @@ class ChangeCaptioner(nn.Module):
         x = d.position_encoding(d.vocab_embedding(old.T))
         x = d.transformer(x, features.permute(2, 0, 1), tgt_mask=causal, tgt_key_padding_mask=old.eq(0))
         return d.wdc(d.dropout(x)).transpose(0, 1).index_select(-1, self.output_ids)
+
+    def forward(self, features, prefix):
+        if prefix.ndim == 3:
+            prefix = prefix.reshape(-1, prefix.shape[-1])
+        features = features.repeat_interleave(prefix.shape[0] // features.shape[0], 0)
+        return self.logits(features, prefix).log_softmax(-1)
+
+    def sample(self, features, method='greedy', sample_n=1):
+        features = features.repeat_interleave(sample_n, 0)
+        prefix = torch.zeros(features.shape[0], 1, dtype=torch.long, device=features.device)
+        active = torch.ones(features.shape[0], dtype=torch.bool, device=features.device)
+        sequences, logps = [], []
+        for _ in range(42):
+            lp = self.logits(features, prefix)[:, -1].log_softmax(-1)
+            token = lp.detach().argmax(1) if method == 'greedy' else torch.distributions.Categorical(logits=lp.detach()).sample()
+            token = torch.where(active, token, torch.zeros_like(token))
+            sequences.append(token)
+            logps.append(lp * active[:, None])
+            active = active & token.ne(0)
+            prefix = torch.cat([prefix, token[:, None]], 1)
+            if not active.any():
+                break
+        return (F.pad(torch.stack(sequences, 1), (0, 42-len(sequences))),
+                F.pad(torch.stack(logps, 1), (0, 0, 0, 42-len(logps))))
 
 
 def load_captioner(vocab, weights, device):

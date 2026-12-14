@@ -10,18 +10,19 @@ sys.path.insert(0, str(ROOT / "vendor/OneJev"))
 
 import torch
 import bitsandbytes as bnb
-from peft import LoraConfig, PeftModel
+from peft import LoraConfig, PeftModel, get_peft_model
 from transformers import AutoConfig, BitsAndBytesConfig, Qwen3_5ForConditionalGeneration
 
 from qev import readout
 from train import common, mm
+from .objectives import slot_loss
 
 def tensor_digest(tensor):
     data = tensor.detach().cpu().contiguous().view(torch.uint8).numpy().tobytes()
     return hashlib.sha256(data).hexdigest()
 
 
-def load_model(base_dir, image_root, adapter=None, seed=17, sdpa_backend="math"):
+def load_model(base_dir, image_root, adapter=None, trainable=False, rank=8, seed=17, sdpa_backend="math", dropout=None):
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -71,11 +72,43 @@ def load_model(base_dir, image_root, adapter=None, seed=17, sdpa_backend="math")
         lora = LoraConfig.from_pretrained(adapter)
         vision_targets = ["model.visual.merger.linear_fc1", "model.visual.merger.linear_fc2"]
         lora.target_modules = set(lora.target_modules) | set(vision_targets)
+        if dropout is not None:
+            lora.lora_dropout = dropout
         model = PeftModel.from_pretrained(
-            model, adapter, config=lora, is_trainable=False,
+            model, adapter, config=lora, is_trainable=trainable,
+        )
+    elif trainable:
+        targets = [
+            name for name, module in model.named_modules()
+            if name.startswith("model.language_model.")
+            and isinstance(module, (torch.nn.Linear, bnb.nn.Linear4bit))
+            and "proj" in name.rsplit(".", 1)[-1]
+        ]
+        if len(targets) < 100:
+            raise RuntimeError(f"Unexpected language projection count {len(targets)}")
+        lora = LoraConfig(
+            r=rank, lora_alpha=2 * rank, lora_dropout=0.0,
+            bias="none", task_type="CAUSAL_LM", target_modules=targets,
+        )
+        model = get_peft_model(model, lora)
+    if trainable:
+        from peft.tuners.tuners_utils import BaseTunerLayer
+
+        for name, parameter in model.named_parameters():
+            if parameter.requires_grad:
+                if "lora_" not in name or (".visual." in name and ".visual.merger." not in name):
+                    raise RuntimeError(f"Unexpected trainable parameter {name}")
+                parameter.data = parameter.data.float()
+        for module in model.modules():
+            if isinstance(module, BaseTunerLayer):
+                module.cast_input_dtype_enabled = False
+        # Non-reentrant checkpointing supports frozen embedding inputs directly.
+        # Keep large frozen embeddings, vision and LM head in their loaded dtype.
+        model.gradient_checkpointing_enable(
+            gradient_checkpointing_kwargs={"use_reentrant": False},
         )
     bundle.model = model
-    model.eval()
+    model.train(trainable)
     base = model.get_base_model() if isinstance(model, PeftModel) else model
     base.model.visual.eval()
     assert all(not parameter.requires_grad or "merger." in name and "lora_" in name
@@ -146,6 +179,11 @@ def score_batch(bundle, batch):
     return common.slot_view(logits, bundle.slot_ids, ks)
 
 
+def loss_batch(bundle, batch):
+    logits, mask = score_batch(bundle, batch)
+    return slot_loss(logits, mask, batch["targets"], brier_weight=1.0)
+
+
 @torch.no_grad()
 def predict(bundle, rows, seed=None, causal=False):
     batch = prepare_batch(bundle, rows, seed=seed)
@@ -156,3 +194,20 @@ def predict(bundle, rows, seed=None, causal=False):
         {label: probabilities[index][position] for position, label in enumerate(example.labels)}
         for index, example in enumerate(batch["examples"])
     ]
+
+
+def save_adapter(bundle, directory):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    bundle.model.save_pretrained(directory)
+    bundle.readout.save(directory)
+    bundle.processor.save_pretrained(directory)
+    (directory / "base_model_manifest.json").write_text(json.dumps({
+        "model": "baselabs/elephant-1",
+        "revision": "b3f8a93462fb1051a9de031e94a7ff380e254072",
+        "onejev_commit": "81ce62f1597c91e46767d4d02d6ac2e18534fe94",
+        "published_patch": "serve.patch",
+        "full_attention": "block_bidirectional",
+        "linear_attention": "causal",
+        "readout": "slot_lm",
+    }, indent=2))
